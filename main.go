@@ -1,40 +1,50 @@
-
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
-	"strings"
+	"sort"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("usage: JSON-Processor <bytes|lines|reverse|upper|lower>")
+		fmt.Println("usage: json-processor <file.json> [pretty|keys]")
 		os.Exit(1)
 	}
-	mode := os.Args[1]
-	in := ""
-	if len(os.Args) > 2 {
-		in = os.Args[2]
+	data, err := os.ReadFile(os.Args[1])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
-	lines := strings.Split(in, "\n")
+	var v interface{}
+	if err := json.Unmarshal(data, &v); err != nil {
+		fmt.Fprintln(os.Stderr, "invalid json:", err)
+		os.Exit(1)
+	}
+	mode := "pretty"
+	if len(os.Args) > 2 {
+		mode = os.Args[2]
+	}
 	switch mode {
-	case "lines":
-		fmt.Println(len(lines))
-	case "bytes":
-		fmt.Println(len(in))
-	case "upper":
-		fmt.Println(strings.ToUpper(in))
-	case "lower":
-		fmt.Println(strings.ToLower(in))
-	case "reverse":
-		runes := []rune(in)
-		for i, j := 0, len(runes)-1; i < j; i, j = i+1, j-1 {
-			runes[i], runes[j] = runes[j], runes[i]
+	case "pretty":
+		b, _ := json.MarshalIndent(v, "", "  ")
+		fmt.Println(string(b))
+	case "keys":
+		if m, ok := v.(map[string]interface{}); ok {
+			keys := make([]string, 0, len(m))
+			for k := range m {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				fmt.Println(k)
+			}
+		} else {
+			fmt.Println("not an object")
 		}
-		fmt.Println(string(runes))
 	default:
-		fmt.Fprintln(os.Stderr, "unknown mode:", mode)
+		fmt.Println("unknown mode:", mode)
 		os.Exit(1)
 	}
 }
