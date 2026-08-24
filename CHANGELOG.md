@@ -1,5 +1,10 @@
 # Changelog
 
+## [v2.0.0] - 2026-08-24
+
+Implemented: JSON validation and pretty printing
+
+
 ## [v1.1.0] - 2025
 
 ### Added
